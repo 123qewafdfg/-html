@@ -17,12 +17,12 @@
         }
         .tool-card { max-width: 1400px; width: 100%; background: transparent; border-radius: 0; padding: 0; box-shadow: none; border: none; }
 
-        .module-tabs { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; justify-content: center; }
-        .module-tab { background: #231c19; color: #ffc5b1; padding: 12px 32px; border-radius: 60px; font-size: 1.3rem; font-weight: 600; border: 1px solid #5f4339; cursor: pointer; transition: all 0.1s; box-shadow: 0 4px 0 #120e0c; -webkit-tap-highlight-color: transparent; user-select: none; }
+        .module-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: nowrap; align-items: center; justify-content: center; }
+        .module-tab { background: #231c19; color: #ffc5b1; padding: 10px 24px; border-radius: 60px; font-size: 1.1rem; font-weight: 600; border: 1px solid #5f4339; cursor: pointer; transition: all 0.1s; box-shadow: 0 4px 0 #120e0c; -webkit-tap-highlight-color: transparent; user-select: none; flex: 1; min-width: 140px; text-align: center; }
         .module-tab.active { background: #c44536; color: #fff3e6; border-color: #ff9e80; transform: translateY(-2px); box-shadow: 0 6px 0 #7a2e24; }
         .module-tab:active { background: #2a2420; transform: translateY(2px); box-shadow: 0 2px 0 #120e0c; }
         .module-tab.inactive { opacity: 0.6; filter: grayscale(0.3); }
-        .refresh-tab-btn { background: #2f2824; color: #ffbcac; padding: 10px 28px; border-radius: 40px; font-size: 1.2rem; border: 1px solid #7a5f54; cursor: pointer; box-shadow: 0 4px 0 #1a1412; transition: 0.1s; display: flex; align-items: center; gap: 6px; user-select: none; }
+        .refresh-tab-btn { background: #2f2824; color: #ffbcac; padding: 10px 20px; border-radius: 40px; font-size: 1rem; border: 1px solid #7a5f54; cursor: pointer; box-shadow: 0 4px 0 #1a1412; transition: 0.1s; display: flex; align-items: center; gap: 6px; user-select: none; flex: 1; min-width: 120px; justify-content: center; }
         .refresh-tab-btn:hover { background: #453a35; transform: translateY(-2px); box-shadow: 0 6px 0 #1a1412; }
         .refresh-tab-btn:active { background: #2a2420; transform: translateY(2px); box-shadow: 0 2px 0 #1a1412; }
 
@@ -64,13 +64,13 @@
             left: 0;
             right: 0;
             background: linear-gradient(transparent, rgba(0,0,0,0.8));
-            padding: 24px 20px;
+            padding: 16px 16px;
             color: white;
             opacity: 0;
             transition: opacity 0.3s ease, background 0.3s ease;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 8px;
             z-index: 2;
         }
         
@@ -156,37 +156,37 @@
         .video-controls-left {
             display: flex;
             align-items: center;
-            gap: 15px;
+            gap: 10px;
         }
         
         .video-time {
             display: flex;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             font-family: monospace;
         }
         
         .play-pause-btn {
-            font-size: 1.2rem;
+            font-size: 1.1rem;
         }
         
         .video-controls-right {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
         }
         
         .control-btn {
             background: rgba(255,255,255,0.2);
             border: none;
             color: white;
-            width: 40px;
-            height: 40px;
+            width: 36px;
+            height: 36px;
             border-radius: 50%;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.1rem;
+            font-size: 1rem;
             transition: background 0.2s ease;
         }
         
@@ -396,9 +396,9 @@
         @media screen and (max-width: 750px) {
             body { padding: 10px; }
             .tool-card { padding: 16px; border-radius: 28px; }
-            .module-tabs { gap: 8px; margin-bottom: 16px; }
-            .module-tab { padding: 8px 16px; font-size: 1rem; }
-            .refresh-tab-btn { padding: 8px 16px; font-size: 0.95rem; margin-top: 8px; } /* 移动端优化：调整刷新按钮 */
+            .module-tabs { gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+            .module-tab { padding: 8px 16px; font-size: 1rem; flex: 1; min-width: 120px; }
+            .refresh-tab-btn { padding: 8px 16px; font-size: 0.95rem; flex: 1; min-width: 120px; margin-top: 0; }
             .video-preview-box { min-width: 100%; padding: 16px; }
             .video-header { flex-direction: column; align-items: flex-start; gap: 8px; }
             .video-controls { padding: 20px 16px; gap: 10px; }
@@ -992,7 +992,8 @@
                 stencil: false,
                 antialias: !isMobile, // 移动设备禁用抗锯齿以提高性能
                 powerPreference: isMobile ? 'low-power' : 'high-performance', // 移动设备优先考虑低功耗
-                desynchronized: !isMobile // 移动设备禁用非同步渲染以节省电量
+                desynchronized: !isMobile, // 移动设备禁用非同步渲染以节省电量
+                preserveDrawingBuffer: true // 确保移动设备上的渲染结果正确保存
             };
             
             gl = offscreenCanvas.getContext('webgl2', webglOptions);
@@ -1228,82 +1229,106 @@
         }
 
         function webglRenderFrame() {
-            if (!gl || !program || !video.videoWidth) return false;
-            // 确保uniform位置有效
-            if (uniformLoc.videoSampler === null || uniformLoc.uvSampler === null) return false;
+            try {
+                if (!gl || !program || !video.videoWidth) return false;
+                // 确保uniform位置有效
+                if (uniformLoc.videoSampler === null || uniformLoc.uvSampler === null) return false;
 
-            // 仅在视频尺寸变化时更新画布大小
-            if (offscreenCanvas.width !== video.videoWidth || offscreenCanvas.height !== video.videoHeight) {
-                offscreenCanvas.width = video.videoWidth; offscreenCanvas.height = video.videoHeight;
-                canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-                gl.viewport(0, 0, offscreenCanvas.width, offscreenCanvas.height);
-                lastVideoWidth = video.videoWidth;
-                lastVideoHeight = video.videoHeight;
-                
-                // 重新初始化视频纹理
-                gl.activeTexture(gl.TEXTURE0); 
-                gl.bindTexture(gl.TEXTURE_2D, videoTexture); 
-                try {
-                    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, video.videoWidth, video.videoHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, video);
-                } catch (error) {
-                    console.error('视频纹理初始化失败:', error);
-                    return false;
-                }
-            }
-
-            // 优化纹理更新：每n帧更新一次视频纹理
-            frameCount++;
-            if (frameCount % textureUpdateInterval === 0) {
-                gl.activeTexture(gl.TEXTURE0); 
-                gl.bindTexture(gl.TEXTURE_2D, videoTexture); 
-                try {
-                    // 尝试使用texSubImage2D更新纹理
+                // 仅在视频尺寸变化时更新画布大小
+                if (offscreenCanvas.width !== video.videoWidth || offscreenCanvas.height !== video.videoHeight) {
+                    offscreenCanvas.width = video.videoWidth; offscreenCanvas.height = video.videoHeight;
+                    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+                    gl.viewport(0, 0, offscreenCanvas.width, offscreenCanvas.height);
+                    lastVideoWidth = video.videoWidth;
+                    lastVideoHeight = video.videoHeight;
+                    
+                    // 重新初始化视频纹理
+                    gl.activeTexture(gl.TEXTURE0); 
+                    gl.bindTexture(gl.TEXTURE_2D, videoTexture); 
                     try {
-                        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, video);
-                    } catch (subError) {
-                        // 如果失败，使用texImage2D重新初始化
-                        console.warn('texSubImage2D失败，使用texImage2D:', subError);
                         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, video.videoWidth, video.videoHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, video);
+                    } catch (error) {
+                        console.error('视频纹理初始化失败:', error);
+                        return false;
                     }
-                } catch (error) {
-                    console.error('纹理更新失败:', error);
-                    return false;
                 }
-            }
 
-            // 确保纹理绑定到正确的纹理单元
-            gl.activeTexture(gl.TEXTURE0); 
-            gl.bindTexture(gl.TEXTURE_2D, videoTexture);
-            gl.activeTexture(gl.TEXTURE1); 
-            gl.bindTexture(gl.TEXTURE_2D, uvTexture);
-            
-            gl.useProgram(program); 
-            // 设置uniform sampler值
-            gl.uniform1i(uniformLoc.videoSampler, 0); 
-            gl.uniform1i(uniformLoc.uvSampler, 1);
-            gl.bindVertexArray(vao); 
-            gl.drawArrays(gl.TRIANGLES, 0, 3); 
-            gl.bindVertexArray(null);
-            
-            // 解绑纹理
-            gl.activeTexture(gl.TEXTURE0);
-            gl.bindTexture(gl.TEXTURE_2D, null);
-            gl.activeTexture(gl.TEXTURE1);
-            gl.bindTexture(gl.TEXTURE_2D, null);
-            
-            // 后处理：旋转180°固定 + 水平镜像强制
-            // 优化：使用GPU进行变换，减少CPU开销
-            if (displayCtx) {
-                displayCtx.clearRect(0, 0, canvas.width, canvas.height);
-                displayCtx.save();
-                const w = canvas.width, h = canvas.height;
-                displayCtx.translate(w/2, h/2);
-                displayCtx.scale(-1, 1);        // 水平镜像强制
-                displayCtx.rotate(Math.PI);      // 旋转180°固定
-                displayCtx.drawImage(offscreenCanvas, -w/2, -h/2, w, h);
-                displayCtx.restore();
+                // 优化纹理更新：每n帧更新一次视频纹理
+                frameCount++;
+                if (frameCount % textureUpdateInterval === 0) {
+                    gl.activeTexture(gl.TEXTURE0); 
+                    gl.bindTexture(gl.TEXTURE_2D, videoTexture); 
+                    try {
+                        // 尝试使用texSubImage2D更新纹理
+                        try {
+                            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, video);
+                        } catch (subError) {
+                            // 如果失败，使用texImage2D重新初始化
+                            console.warn('texSubImage2D失败，使用texImage2D:', subError);
+                            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, video.videoWidth, video.videoHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, video);
+                        }
+                    } catch (error) {
+                        console.error('纹理更新失败:', error);
+                        return false;
+                    }
+                }
+
+                // 确保纹理绑定到正确的纹理单元
+                gl.activeTexture(gl.TEXTURE0); 
+                gl.bindTexture(gl.TEXTURE_2D, videoTexture);
+                gl.activeTexture(gl.TEXTURE1); 
+                gl.bindTexture(gl.TEXTURE_2D, uvTexture);
+                
+                gl.useProgram(program); 
+                // 设置uniform sampler值
+                gl.uniform1i(uniformLoc.videoSampler, 0); 
+                gl.uniform1i(uniformLoc.uvSampler, 1);
+                gl.bindVertexArray(vao); 
+                gl.drawArrays(gl.TRIANGLES, 0, 3); 
+                gl.bindVertexArray(null);
+                
+                // 解绑纹理
+                gl.activeTexture(gl.TEXTURE0);
+                gl.bindTexture(gl.TEXTURE_2D, null);
+                gl.activeTexture(gl.TEXTURE1);
+                gl.bindTexture(gl.TEXTURE_2D, null);
+                
+                // 后处理：旋转180°固定 + 水平镜像强制
+                // 优化：使用GPU进行变换，减少CPU开销
+                if (displayCtx) {
+                    displayCtx.clearRect(0, 0, canvas.width, canvas.height);
+                    displayCtx.save();
+                    const w = canvas.width, h = canvas.height;
+                    displayCtx.translate(w/2, h/2);
+                    displayCtx.scale(-1, 1);        // 水平镜像强制
+                    displayCtx.rotate(Math.PI);      // 旋转180°固定
+                    displayCtx.drawImage(offscreenCanvas, -w/2, -h/2, w, h);
+                    displayCtx.restore();
+                }
+                return true;
+            } catch (error) {
+                console.error('WebGL渲染失败:', error);
+                // 移动设备上的降级处理
+                if (isMobile) {
+                    // 尝试使用2D画布直接渲染视频帧
+                    if (displayCtx && video.readyState >= 2) {
+                        try {
+                            displayCtx.clearRect(0, 0, canvas.width, canvas.height);
+                            displayCtx.save();
+                            const w = canvas.width, h = canvas.height;
+                            displayCtx.translate(w/2, h/2);
+                            displayCtx.scale(-1, 1);        // 水平镜像强制
+                            displayCtx.rotate(Math.PI);      // 旋转180°固定
+                            displayCtx.drawImage(video, -w/2, -h/2, w, h);
+                            displayCtx.restore();
+                            return true;
+                        } catch (e) {
+                            console.error('2D渲染失败:', e);
+                        }
+                    }
+                }
+                return false;
             }
-            return true;
         }
 
         function stopDecoding() { isDecrypting = false; if (video) video.pause(); }
@@ -1573,6 +1598,8 @@
             video.src = url; 
             // 移动设备优化：使用preload="metadata"减少初始加载
             video.preload = isMobile ? 'metadata' : 'auto';
+            // 移动设备优化：添加playsinline属性，确保在移动设备上内联播放
+            video.playsinline = true;
             video.load(); 
             video.pause();
             decodeStatus.innerText = '⏳ 视频加载中...';
