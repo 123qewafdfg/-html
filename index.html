@@ -985,6 +985,13 @@
 
             offscreenCanvas = document.createElement('canvas');
             
+            // 移动设备特殊处理：如果不支持WebGL2，直接返回false，使用2D渲染
+            if (isMobile && !isWebGLCompatible) {
+                console.log('移动设备不支持WebGL2，将使用2D渲染');
+                displayCtx = canvas.getContext('2d');
+                return displayCtx !== null;
+            }
+            
             // 根据设备类型配置WebGL参数
             const webglOptions = {
                 alpha: false,
@@ -999,7 +1006,9 @@
             gl = offscreenCanvas.getContext('webgl2', webglOptions);
             if (!gl) { 
                 console.error('浏览器不支持WebGL2，无法使用GPU加速'); 
-                return false;
+                // 降级到2D渲染
+                displayCtx = canvas.getContext('2d');
+                return displayCtx !== null;
             }
             displayCtx = canvas.getContext('2d');
             if (!displayCtx) { 
@@ -1132,6 +1141,16 @@
         // 设备检测和性能配置
         const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
         const isLowEndDevice = isMobile && (navigator.deviceMemory < 4 || navigator.hardwareConcurrency < 4);
+        // 移动设备WebGL兼容性检测
+        const isWebGLCompatible = (() => {
+            try {
+                const canvas = document.createElement('canvas');
+                const gl = canvas.getContext('webgl2');
+                return !!gl;
+            } catch (e) {
+                return false;
+            }
+        })();
         
         // 性能监控
         const performanceMonitor = {
@@ -1229,8 +1248,29 @@
         }
 
         function webglRenderFrame() {
+            // 如果WebGL不可用，使用2D渲染
+            if (!gl) {
+                if (displayCtx && video.readyState >= 2) {
+                    try {
+                        displayCtx.clearRect(0, 0, canvas.width, canvas.height);
+                        displayCtx.save();
+                        const w = canvas.width, h = canvas.height;
+                        displayCtx.translate(w/2, h/2);
+                        displayCtx.scale(-1, 1);        // 水平镜像强制
+                        displayCtx.rotate(Math.PI);      // 旋转180°固定
+                        displayCtx.drawImage(video, -w/2, -h/2, w, h);
+                        displayCtx.restore();
+                        return true;
+                    } catch (e) {
+                        console.error('2D渲染失败:', e);
+                        return false;
+                    }
+                }
+                return false;
+            }
+            
             try {
-                if (!gl || !program || !video.videoWidth) return false;
+                if (!program || !video.videoWidth) return false;
                 // 确保uniform位置有效
                 if (uniformLoc.videoSampler === null || uniformLoc.uvSampler === null) return false;
 
@@ -1418,13 +1458,65 @@
             totalPixels = videoWidth * videoHeight;
             canvas.width = videoWidth; canvas.height = videoHeight;
             if (offscreenCanvas) { offscreenCanvas.width = videoWidth; offscreenCanvas.height = videoHeight; }
-            if (!initWebGL()) { 
-                decodeStatus.innerText = '❌ WebGL2初始化失败，无法解密';
+            
+            // 初始化WebGL或2D渲染
+            const glInitialized = initWebGL();
+            if (!glInitialized && !displayCtx) { 
+                decodeStatus.innerText = '❌ 渲染初始化失败，无法解密';
                 return; 
             }
             
             // 初始化Worker
             initWorker();
+            
+            // 移动设备特殊处理：如果WebGL不可用，使用2D渲染
+            if (isMobile && !gl) {
+                console.log('移动设备使用2D渲染模式');
+                try {
+                    currentDecryptMap = generateRawDecryptMap();
+                    isDecrypting = true;
+                    decodeStatus.innerText = '▶️ 开始解密 (2D渲染)';
+                    video.play().then(() => {
+                        function rafLoop() {
+                            if (!isDecrypting || video.paused || video.ended) {
+                                if (video.ended) {
+                                    // 停止性能监控并生成报告
+                                    const report = performanceMonitor.stop();
+                                    console.log('性能报告:', report);
+                                }
+                                return;
+                            }
+                            // 使用2D渲染
+                            if (displayCtx && video.readyState >= 2) {
+                                try {
+                                    displayCtx.clearRect(0, 0, canvas.width, canvas.height);
+                                    displayCtx.save();
+                                    const w = canvas.width, h = canvas.height;
+                                    displayCtx.translate(w/2, h/2);
+                                    displayCtx.scale(-1, 1);        // 水平镜像强制
+                                    displayCtx.rotate(Math.PI);      // 旋转180°固定
+                                    displayCtx.drawImage(video, -w/2, -h/2, w, h);
+                                    displayCtx.restore();
+                                } catch (e) {
+                                    console.error('2D渲染失败:', e);
+                                }
+                            }
+                            requestAnimationFrame(rafLoop);
+                        }
+                        rafLoop();
+                        decodeStatus.innerText = '▶️ 解密播放中 (2D渲染)';
+                    }).catch((e) => { 
+                        isDecrypting = false; 
+                        decodeStatus.innerText = '❌ 解密失败，视频损坏';
+                        console.error('视频播放失败:', e);
+                    });
+                } catch (e) { 
+                    console.error('映射生成失败:', e);
+                    decodeStatus.innerText = '❌ 映射生成失败';
+                    return; 
+                }
+                return;
+            }
             
             if (decryptWorker) {
                 // 使用Web Worker生成映射
